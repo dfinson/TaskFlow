@@ -1,31 +1,40 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.1.0 → 1.2.0
+Version change: 1.2.0 → 2.0.0
 Modified principles:
-  - VI. Concurrent Multi-Agent Orchestration — clarified that the-nitcracker's review is
-    specifically the final human-in-the-loop pass, occurring after a panel-of-judges
-    spec-compliance pass (not a standalone diff review).
-Added sections:
-  - Multi-Agent Review Pipeline & Worktree Policy (new top-level section: GitHub issue
-    tracking gate, read-only-research-on-main policy, write-task worktree/branch policy,
-    and the two-pass PR review gate — panel of judges, then the-nitcracker).
-Removed sections: none
+  - III. Test-First (NON-NEGOTIABLE) → III. Test Coverage as Design (BACKWARD INCOMPATIBLE
+    redefinition: chronological test-first/TDD is no longer mandated; coverage — unit,
+    integration, e2e — is instead required as part of a task's design, in the same lane as
+    the code it protects. Disabling/skipping tests to reach green CI is explicitly barred.)
+  - IV. Integration Testing → REMOVED as a standalone principle; its real-dependency
+    (no-mocks-at-the-seams) requirement was folded into new Principle III.
+  - Renumbered: old V. Observability & Simplicity → IV; old VI. Concurrent Multi-Agent
+    Orchestration → V (content unchanged apart from principle-number cross-references).
+Added sections/content:
+  - Principle III now explicitly bars disabling/skipping tests as a way to reach green CI.
+  - Multi-Agent Review Pipeline & Worktree Policy: added a green-CI precondition to Pass 1,
+    a panel-of-judges composition/dissent rule (panel size = currently registered dedicated
+    custom review agents; dissent forces reconciliation, not majority override or auto-block),
+    and a new "Merge integration policy" (rebase-before-merge, re-run Pass 1 if main moved,
+    serialized merges to main).
+  - Additional Constraints: added a secrets-hygiene rule for agent-authored commits/PRs.
+Removed sections:
+  - Additional Constraints' reference to "the project's stated security review process" —
+    removed as a dangling reference to a document that does not exist at this project stage.
 Templates requiring follow-up:
   - .specify/templates/tasks-template.md — SHOULD be updated to express tasks as an explicit
     dependency graph (parallelizable vs. sequential) rather than a flat ordered list; not
     changed by this command per the constitution command's scope guard.
   - speckit-taskstoissues usage — teams should confirm task nodes are pushed to GitHub issues
-    only once they've passed through design (spec → plan → tasks), per the new gate.
+    only once they've passed through design (spec → plan → tasks), per the existing gate.
   - .specify/templates/plan-template.md — no changes required; reads constitution at runtime.
   - .specify/templates/spec-template.md — no changes required.
   - .specify/templates/checklist-template.md — no changes required.
 Deferred items / TODOs:
-  - No dedicated built-in "rubber duck" review agent exists in this environment, and the
-    Verity MCP server is a fact-checking tool, not a reasoning-partner reviewer. The
-    "panel of judges" pass below MUST be composed from general-purpose/Plan-type agents
-    explicitly instructed to assess spec compliance, since no purpose-built agent covers
-    this role yet.
+  - No dedicated built-in "rubber duck" or "spec-compliance judge" review agent exists in
+    this environment. Panel-of-judges seats MUST be composed from general-purpose/Plan-type
+    agents explicitly instructed for the role, until a purpose-built agent exists.
 -->
 
 # TaskFlow Constitution
@@ -52,29 +61,32 @@ human-readable output format and a JSON output format so results can be scripted
 **Rationale**: A consistent text-based protocol makes every library independently scriptable and
 debuggable, and keeps automation (tests, tooling, CI) decoupled from any particular UI layer.
 
-### III. Test-First (NON-NEGOTIABLE)
-Test-Driven Development is mandatory for all functional code. The cycle MUST be: write tests →
-get them reviewed and approved → confirm the tests fail → implement until they pass → refactor
-(Red-Green-Refactor). No implementation code may be merged without a preceding test that failed
-for the right reason. This principle is non-negotiable and applies regardless of deadline
-pressure.
+### III. Test Coverage as Design
+Testing is not a separate phase, gate, or category bolted onto implementation afterward — it
+MUST be designed alongside the code it exercises, at the same altitude as any other part of a
+task's design (spec → plan → task). Every task node's design MUST specify what unit,
+integration, and end-to-end coverage it requires before that node is considered complete.
+Whether a given test is written before, alongside, or immediately after the code it covers is an
+implementation detail, not a constitutional requirement — chronological test-first (TDD) is
+explicitly NOT mandated. What IS mandated is that no task reaches the review pipeline (Principle
+V / Multi-Agent Review Pipeline) with coverage missing at any level its design called for.
 
-**Rationale**: Writing tests first forces requirements to be explicit before code exists,
-catches regressions immediately, and keeps the test suite from becoming an afterthought that is
-retrofitted around implementation quirks.
+Integration and end-to-end coverage MUST exercise real dependencies (real database, real
+library boundary, real serialized payloads, real service calls where feasible) rather than
+mocks wherever the interaction under test is the point — inter-library communication, contract
+changes, shared schemas — since that is exactly the risk a mock would hide.
 
-### IV. Integration Testing
-Integration tests are REQUIRED for: new library contract tests, any change to an existing
-contract, inter-service or inter-library communication paths, and shared data schemas.
-Integration tests in these focus areas MUST exercise real dependencies (real database, real
-library boundary, real serialized payloads) rather than mocks, since the risk being tested is
-exactly the interaction that a mock would hide.
+Disabling, skipping, commenting out, or marking a test pending/xfail to unblock a merge is NEVER
+an acceptable resolution, "temporarily" or otherwise. If a test is wrong, fix or replace it in
+the same change; if it is flaking, fix the flake. A green CI run obtained by suppressing
+coverage MUST be treated as a failed gate, not a passed one.
 
-**Rationale**: Unit tests verify logic in isolation, but most production failures in a
-multi-library system happen at the seams between components — integration tests are the only
-check that actually exercises those seams.
+**Rationale**: Treating tests as a separate, deferred category is what lets coverage rot or get
+skipped under pressure. Requiring coverage — unit, integration, e2e — as part of a task's design
+keeps it in the same lane as the code it protects, while leaving agents free to sequence the
+actual writing however suits the task.
 
-### V. Observability & Simplicity
+### IV. Observability & Simplicity
 All services and libraries MUST emit structured logs sufficient to reconstruct what happened
 during a request or job without attaching a debugger. Because the CLI and library interfaces are
 text-based, inputs and outputs MUST remain inspectable in plain text wherever feasible. Design
@@ -86,7 +98,7 @@ relevant plan or PR description by a concrete need, not a speculative future one
 keeping observability high and complexity low is what keeps it debuggable and maintainable as
 scope expands.
 
-### VI. Concurrent Multi-Agent Orchestration
+### V. Concurrent Multi-Agent Orchestration
 Safe concurrency across multiple coding agents is a primary design goal, not an optimization
 applied after the fact. Every feature MUST be decomposed into a task dependency graph (a DAG),
 not a flat ordered list: each task node MUST declare the files/modules it owns and the inputs it
@@ -120,30 +132,35 @@ concurrent agent teams a net speedup instead of a source of race conditions and 
 Technology and dependency choices MUST be documented and justified against a concrete
 requirement at the time they are introduced — recorded in the relevant implementation plan
 rather than assumed. New runtime dependencies, frameworks, or external services MUST be
-evaluated against Principle V (Simplicity) before being added: prefer the standard library or an
+evaluated against Principle IV (Simplicity) before being added: prefer the standard library or an
 already-adopted dependency unless the new one removes clearly more complexity than it adds.
-Security- and privacy-sensitive handling (credentials, user data, authentication) MUST follow the
-project's stated security review process before merging, with no exceptions carved out for
-expediency.
+
+Agent-authored commits, branches, and pull requests MUST NOT include credentials, API keys,
+tokens, or other secret material (e.g. `.env` contents) under any circumstance. An agent that
+would need a secret to complete a task MUST stop and surface this to a human rather than
+embedding it.
 
 ## Development Workflow
 
 Every change proposed via a pull request MUST state which core principles it touches and how it
-complies, including how Test-First (Principle III) was satisfied. Reviewers MUST verify that:
-tests were present and demonstrably written before the corresponding implementation, integration
-tests exist for any change in the Principle IV focus areas, and any added complexity is
-justified per Principle V. A PR that cannot show this MUST be sent back for rework rather than
-merged with the justification deferred to "a follow-up."
+complies, including what unit/integration/e2e coverage the task's design called for under
+Principle III (Test Coverage as Design) and confirmation that coverage exists at every level
+called for — not that it was written in any particular chronological order. Reviewers MUST
+verify that required coverage is present and passing, and that any added complexity is justified
+per Principle IV (Observability & Simplicity). A PR that cannot show this MUST be sent back for
+rework rather than merged with the justification deferred to "a follow-up."
 
-Per Principle VI, every feature's task breakdown MUST show its dependency graph (which tasks are
+Per Principle V, every feature's task breakdown MUST show its dependency graph (which tasks are
 parallelizable, which are strictly sequential and why) before implementation agents are
-dispatched. Every PR MUST record that the panel-of-judges pass and **the-nitcracker** pass both
-completed (Verity MCP server invoked wherever a verifiable claim was introduced). A PR missing
-either record MUST be sent back rather than merged on trust.
+dispatched. Every PR MUST record that CI was green (not merely made to appear green — see
+Principle III on test suppression) before the panel-of-judges pass began, and that both the
+panel-of-judges pass and **the-nitcracker** pass completed (Verity MCP server invoked wherever a
+verifiable claim was introduced). A PR missing any of these records MUST be sent back rather than
+merged on trust.
 
 ## Multi-Agent Review Pipeline & Worktree Policy
 
-This section defines, concretely, how Principle VI is executed day to day.
+This section defines, concretely, how Principle V is executed day to day.
 
 **1. Design-then-track gate.** A task node MUST complete design (spec → plan → task breakdown)
 before it is tracked as a GitHub issue. Issues MUST NOT be opened for undesigned work; use
@@ -167,18 +184,37 @@ task-to-issue conversion only once a task has a spec-approved place in the depen
 the exact same worktree and branch the implementing agent used — they MUST NOT create their own
 worktree — since they are validating that implementer's actual working state, not a
 reconstruction of it.
-- **Pass 1 — Panel of judges.** Multiple independent review agents assess the PR against its
-  originating spec and acceptance criteria in parallel, checking verifiable claims via the
-  Verity MCP server. Because no purpose-built "spec-compliance judge" agent exists yet in this
-  environment, this panel MUST be composed from general-purpose/Plan-type agents explicitly
-  instructed to verify spec match and acceptance-criteria satisfaction — not merely to review
-  code style. The panel's combined judgment, not raw per-agent output, is what feeds Pass 2.
+- **Precondition — green CI.** Pass 1 MUST NOT begin until the PR's CI is green: build, lint,
+  and all coverage required under Principle III passing. Per Principle III, disabling, skipping,
+  or marking a test pending/xfail to obtain a green run is NEVER an acceptable substitute for
+  passing it. If the panel or the-nitcracker later discovers a run was greened this way, that
+  MUST be raised as a blocking finding, not accepted as a passed gate.
+- **Pass 1 — Panel of judges.** The panel consists of every dedicated custom review agent
+  currently registered for this project — panel size is not fixed at a specific number, it
+  tracks whatever review agents exist at review time. Because no purpose-built
+  "spec-compliance judge" agent exists yet in this environment, panelists MUST be composed from
+  general-purpose/Plan-type agents explicitly instructed to verify the PR against its
+  originating spec and acceptance criteria — not merely to review code style — checking
+  verifiable claims via the Verity MCP server. If any panelist dissents from the group's
+  assessment, that dissent MUST NOT be resolved by majority override or silent auto-block: it
+  forces a reconciliation conversation among the panel until the dissent is either withdrawn or
+  the finding it raised is addressed. Pass 1 is not complete while a dissent is unresolved. The
+  panel's combined, reconciled judgment — not raw per-agent output — is what feeds Pass 2.
 - **Pass 2 — the-nitcracker, human-in-the-loop attachment.** the-nitcracker runs last and
   attaches directly to the PR as the artifact a human reviewer reads: inline comments anchored
   to lines, a separate channel for design-judgment calls, and the narrative writeup — informed
   by the panel's Pass 1 findings, not produced in isolation from them.
 - A human MUST merge only after both passes are attached to the PR. Neither pass may be
   skipped, reordered, or deferred to "a follow-up."
+
+**4. Merge integration policy.** Safe concurrency during work does not by itself guarantee safe
+integration at merge time.
+- A write task's branch MUST be rebased onto the current tip of `main` before merge.
+- If `main` has moved since the-nitcracker's Pass 2 attached, Pass 1 MUST be re-run against the
+  rebased branch, and Pass 2 MUST be re-attached if the rebase produced any non-trivial diff
+  beyond a clean replay.
+- Merges to `main` MUST be serialized (one at a time, e.g. via a merge queue) so that two PRs
+  are never integrated concurrently against a moving target.
 
 ## Governance
 
@@ -197,4 +233,4 @@ PR or plan description; unjustified deviation is grounds for rejection. Amendmen
 immediately upon merge and MUST update the version and `Last Amended` date below in the same
 change.
 
-**Version**: 1.2.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 2.0.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30

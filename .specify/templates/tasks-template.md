@@ -9,14 +9,23 @@ description: "Task list template for feature implementation"
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Coverage (Constitution Principle III — Test Coverage as Design)**: Coverage is NOT optional and
+is NOT gated on being written before implementation. Every task node below MUST declare, in its
+own line, which of unit (U) / integration (I) / e2e (E) coverage its design requires — `None` is
+allowed only for tasks that are genuinely non-functional (e.g. docs, formatting config) and MUST
+be justified inline when used. A task is not complete until the coverage it declared exists and
+passes; the order in which the test and the implementation were written is not a constitutional
+concern.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
-## Format: `[ID] [P?] [Story] Description`
+## Format: `[ID] [P?] [Story] [Cov:U/I/E/None] Description (Owns: <files>; Depends-on: <task IDs or "none">)`
 
-- **[P]**: Can run in parallel (different files, no dependencies)
+- **[P]**: Can run in parallel — requires disjoint `Owns` file sets and no unmet `Depends-on`
 - **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
+- **[Cov:...]**: Which coverage levels this task's design requires (comma-separate multiple, e.g. `Cov:U,I`); `None` requires a one-clause justification in the description
+- **Owns**: The exact files/modules this task creates or modifies — this is the ownership declaration Constitution Principle V requires for safe concurrent execution. Two tasks with overlapping `Owns` sets MUST NOT be marked `[P]`, regardless of story grouping.
+- **Depends-on**: Task IDs this task consumes output from (models it reads, contracts it implements against, etc.). A task MUST be marked sequential (no `[P]`) relative to anything it depends on; it MUST NOT be marked sequential relative to anything it does not depend on merely for caution or convenience.
 - Include exact file paths in descriptions
 
 ## Path Conventions
@@ -41,6 +50,12 @@ description: "Task list template for feature implementation"
   - Tested independently
   - Delivered as an MVP increment
 
+  Every generated task MUST carry a [Cov:...] tag and an (Owns: ...; Depends-on: ...)
+  annotation per the Format above — this is what makes the dependency graph required by
+  Constitution Principle V machine-checkable instead of just descriptive prose. A task
+  with an empty Owns set or a vague Depends-on ("everything before it") MUST be reworked
+  before being handed to an implementation agent.
+
   DO NOT keep these sample tasks in the generated tasks.md file.
   ============================================================================
 -->
@@ -49,9 +64,9 @@ description: "Task list template for feature implementation"
 
 **Purpose**: Project initialization and basic structure
 
-- [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize [language] project with [framework] dependencies
-- [ ] T003 [P] Configure linting and formatting tools
+- [ ] T001 [Cov:None — scaffolding, no logic] Create project structure per implementation plan (Owns: repo root layout; Depends-on: none)
+- [ ] T002 [Cov:None — scaffolding, no logic] Initialize [language] project with [framework] dependencies (Owns: package manifest; Depends-on: T001)
+- [ ] T003 [P] [Cov:None — tooling config] Configure linting and formatting tools (Owns: lint/format config files; Depends-on: T001)
 
 ---
 
@@ -63,12 +78,12 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
-- [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management
+- [ ] T004 [Cov:I] Setup database schema and migrations framework (Owns: migrations/, schema config; Depends-on: T002)
+- [ ] T005 [P] [Cov:U,I] Implement authentication/authorization framework (Owns: src/auth/; Depends-on: T002)
+- [ ] T006 [P] [Cov:I] Setup API routing and middleware structure (Owns: src/api/router.*; Depends-on: T002)
+- [ ] T007 [Cov:U] Create base models/entities that all stories depend on (Owns: src/models/base.*; Depends-on: T004)
+- [ ] T008 [Cov:U] Configure error handling and logging infrastructure (Owns: src/lib/errors.*, src/lib/logging.*; Depends-on: T002)
+- [ ] T009 [Cov:None — config only] Setup environment configuration management (Owns: config/env.*; Depends-on: T002)
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -80,23 +95,25 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
+### Coverage for User Story 1
 
-> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
+Coverage is designed alongside implementation, not deferred — list what each task below
+requires and let the panel/nitcracker review confirm it exists before merge, per Constitution
+Principle III. Sequencing (test-first vs. alongside vs. after) is an implementation choice.
 
-- [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T010 [P] [US1] [Cov:I] Contract test for [endpoint] in tests/contract/test_[name].py (Owns: tests/contract/test_[name].py; Depends-on: T006)
+- [ ] T011 [P] [US1] [Cov:E] Integration/e2e test for [user journey] in tests/integration/test_[name].py (Owns: tests/integration/test_[name].py; Depends-on: T006, T007)
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
-- [ ] T014 [US1] Implement [Service] in src/services/[service].py (depends on T012, T013)
-- [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T016 [US1] Add validation and error handling
-- [ ] T017 [US1] Add logging for user story 1 operations
+- [ ] T012 [P] [US1] [Cov:U] Create [Entity1] model in src/models/[entity1].py (Owns: src/models/[entity1].py; Depends-on: T007)
+- [ ] T013 [P] [US1] [Cov:U] Create [Entity2] model in src/models/[entity2].py (Owns: src/models/[entity2].py; Depends-on: T007)
+- [ ] T014 [US1] [Cov:U,I] Implement [Service] in src/services/[service].py (Owns: src/services/[service].py; Depends-on: T012, T013)
+- [ ] T015 [US1] [Cov:I] Implement [endpoint/feature] in src/[location]/[file].py (Owns: src/[location]/[file].py; Depends-on: T014, T010)
+- [ ] T016 [US1] [Cov:U] Add validation and error handling (Owns: src/services/[service].py; Depends-on: T014)
+- [ ] T017 [US1] [Cov:None — logging only, covered by T008's tests] Add logging for user story 1 operations (Owns: src/services/[service].py; Depends-on: T008, T014)
 
-**Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
+**Checkpoint**: At this point, User Story 1 should be fully functional, independently testable, and its declared coverage should be green
 
 ---
 
@@ -106,19 +123,19 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
+### Coverage for User Story 2
 
-- [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T018 [P] [US2] [Cov:I] Contract test for [endpoint] in tests/contract/test_[name].py (Owns: tests/contract/test_[name].py; Depends-on: T006)
+- [ ] T019 [P] [US2] [Cov:E] Integration/e2e test for [user journey] in tests/integration/test_[name].py (Owns: tests/integration/test_[name].py; Depends-on: T006, T007)
 
 ### Implementation for User Story 2
 
-- [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
-- [ ] T021 [US2] Implement [Service] in src/services/[service].py
-- [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T023 [US2] Integrate with User Story 1 components (if needed)
+- [ ] T020 [P] [US2] [Cov:U] Create [Entity] model in src/models/[entity].py (Owns: src/models/[entity].py; Depends-on: T007)
+- [ ] T021 [US2] [Cov:U,I] Implement [Service] in src/services/[service].py (Owns: src/services/[service2].py; Depends-on: T020)
+- [ ] T022 [US2] [Cov:I] Implement [endpoint/feature] in src/[location]/[file].py (Owns: src/[location]/[file2].py; Depends-on: T021, T018)
+- [ ] T023 [US2] [Cov:E] Integrate with User Story 1 components (if needed) (Owns: src/[location]/[file2].py; Depends-on: T015, T022)
 
-**Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
+**Checkpoint**: At this point, User Stories 1 AND 2 should both work independently, each with its declared coverage green
 
 ---
 
@@ -128,18 +145,18 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
+### Coverage for User Story 3
 
-- [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T024 [P] [US3] [Cov:I] Contract test for [endpoint] in tests/contract/test_[name].py (Owns: tests/contract/test_[name].py; Depends-on: T006)
+- [ ] T025 [P] [US3] [Cov:E] Integration/e2e test for [user journey] in tests/integration/test_[name].py (Owns: tests/integration/test_[name].py; Depends-on: T006, T007)
 
 ### Implementation for User Story 3
 
-- [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
-- [ ] T027 [US3] Implement [Service] in src/services/[service].py
-- [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] T026 [P] [US3] [Cov:U] Create [Entity] model in src/models/[entity].py (Owns: src/models/[entity3].py; Depends-on: T007)
+- [ ] T027 [US3] [Cov:U,I] Implement [Service] in src/services/[service].py (Owns: src/services/[service3].py; Depends-on: T026)
+- [ ] T028 [US3] [Cov:I] Implement [endpoint/feature] in src/[location]/[file].py (Owns: src/[location]/[file3].py; Depends-on: T027, T024)
 
-**Checkpoint**: All user stories should now be independently functional
+**Checkpoint**: All user stories should now be independently functional, each with its declared coverage green
 
 ---
 
@@ -151,12 +168,12 @@ Examples of foundational tasks (adjust based on your project):
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] TXXX [P] Documentation updates in docs/
-- [ ] TXXX Code cleanup and refactoring
-- [ ] TXXX Performance optimization across all stories
-- [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
-- [ ] TXXX Security hardening
-- [ ] TXXX Run quickstart.md validation
+- [ ] TXXX [P] [Cov:None — docs] Documentation updates in docs/ (Owns: docs/; Depends-on: none)
+- [ ] TXXX [Cov:None — refactor, existing coverage must still pass] Code cleanup and refactoring (Owns: varies — split into per-file tasks if touching multiple owners; Depends-on: all prior tasks touching the same files)
+- [ ] TXXX [Cov:I] Performance optimization across all stories (Owns: varies; Depends-on: all story phases)
+- [ ] TXXX [P] [Cov:U] Additional unit tests (if gaps found) in tests/unit/ (Owns: tests/unit/; Depends-on: relevant implementation tasks)
+- [ ] TXXX [Cov:I] Security hardening (Owns: varies; Depends-on: all story phases)
+- [ ] TXXX [Cov:E] Run quickstart.md validation (Owns: none — validation only; Depends-on: all story phases)
 
 ---
 
@@ -179,33 +196,40 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Within Each User Story
 
-- Tests (if included) MUST be written and FAIL before implementation
-- Models before services
-- Services before endpoints
+- Coverage tasks and implementation tasks are peers in the same dependency graph — neither is
+  required to precede the other chronologically; both must be Depends-on-correct and both must
+  be green before the story's checkpoint is met (Constitution Principle III)
+- Models before services (per `Depends-on`, not convention)
+- Services before endpoints (per `Depends-on`, not convention)
 - Core implementation before integration
 - Story complete before moving to next priority
 
-### Parallel Opportunities
+### Parallel Opportunities (the Task Dependency Graph)
 
-- All Setup tasks marked [P] can run in parallel
+This is the DAG Constitution Principle V requires made explicit: a task is `[P]` if and only if
+its `Owns` set is disjoint from every other task's `Owns` set in the same batch AND its
+`Depends-on` list is already satisfied. Do not mark a task sequential "to be safe" — if the
+`Owns`/`Depends-on` declarations don't force it, it belongs in the parallel batch.
+
+- All Setup tasks marked [P] can run in parallel (disjoint Owns, no cross-depends)
 - All Foundational tasks marked [P] can run in parallel (within Phase 2)
-- Once Foundational phase completes, all user stories can start in parallel (if team capacity allows)
-- All tests for a user story marked [P] can run in parallel
+- Once Foundational phase completes, all user stories can start in parallel (disjoint file ownership across stories is what makes this safe, not just team capacity)
+- All coverage tasks for a user story marked [P] can run in parallel
 - Models within a story marked [P] can run in parallel
-- Different user stories can be worked on in parallel by different team members
+- Different user stories can be worked on in parallel by different agents/worktrees, per the Constitution's worktree policy (one task node = one worktree = one branch for write agents)
 
 ---
 
 ## Parallel Example: User Story 1
 
 ```bash
-# Launch all tests for User Story 1 together (if tests requested):
-Task: "Contract test for [endpoint] in tests/contract/test_[name].py"
-Task: "Integration test for [user journey] in tests/integration/test_[name].py"
+# Launch all coverage tasks for User Story 1 together (disjoint Owns, satisfied Depends-on):
+Task: "[Cov:I] Contract test for [endpoint] in tests/contract/test_[name].py (Owns: tests/contract/test_[name].py)"
+Task: "[Cov:E] Integration/e2e test for [user journey] in tests/integration/test_[name].py (Owns: tests/integration/test_[name].py)"
 
-# Launch all models for User Story 1 together:
-Task: "Create [Entity1] model in src/models/[entity1].py"
-Task: "Create [Entity2] model in src/models/[entity2].py"
+# Launch all models for User Story 1 together (disjoint Owns):
+Task: "[Cov:U] Create [Entity1] model in src/models/[entity1].py (Owns: src/models/[entity1].py)"
+Task: "[Cov:U] Create [Entity2] model in src/models/[entity2].py (Owns: src/models/[entity2].py)"
 ```
 
 ---
@@ -216,37 +240,40 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 
 1. Complete Phase 1: Setup
 2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
-3. Complete Phase 3: User Story 1
-4. **STOP and VALIDATE**: Test User Story 1 independently
+3. Complete Phase 3: User Story 1 (coverage and implementation tasks dispatched per the DAG, not in a fixed test-then-code order)
+4. **STOP and VALIDATE**: Confirm User Story 1's declared coverage is green and its independent test passes
 5. Deploy/demo if ready
 
 ### Incremental Delivery
 
 1. Complete Setup + Foundational → Foundation ready
-2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
-3. Add User Story 2 → Test independently → Deploy/Demo
-4. Add User Story 3 → Test independently → Deploy/Demo
+2. Add User Story 1 → Validate coverage + independent test → Deploy/Demo (MVP!)
+3. Add User Story 2 → Validate coverage + independent test → Deploy/Demo
+4. Add User Story 3 → Validate coverage + independent test → Deploy/Demo
 5. Each story adds value without breaking previous stories
 
-### Parallel Team Strategy
+### Parallel Multi-Agent Strategy
 
-With multiple developers:
+Per Constitution Principle V and the Multi-Agent Review Pipeline & Worktree Policy:
 
-1. Team completes Setup + Foundational together
-2. Once Foundational is done:
-   - Developer A: User Story 1
-   - Developer B: User Story 2
-   - Developer C: User Story 3
-3. Stories complete and integrate independently
+1. Read-only research/planning agents establish the graph above concurrently on the latest `main` worktree (no new worktree/branch needed since nothing is mutated)
+2. Team/agents complete Setup + Foundational together
+3. Once Foundational is done, dispatch each parallelizable task node to its own write agent, each in a fresh worktree + fresh branch scoped to that node:
+   - Agent A: User Story 1 tasks
+   - Agent B: User Story 2 tasks
+   - Agent C: User Story 3 tasks
+4. Each write agent's task node ends in a PR, which then goes through the two-pass review gate (panel of judges, then the-nitcracker) before merge
+5. Stories complete and integrate independently, subject to the Constitution's merge integration policy (rebase before merge, serialized merges to `main`)
 
 ---
 
 ## Notes
 
-- [P] tasks = different files, no dependencies
+- [P] tasks require disjoint `Owns` file sets and satisfied `Depends-on` — that is the whole rule, not "different files" as a rule of thumb
+- [Cov:...] tags are mandatory per task; `None` requires an inline justification
 - [Story] label maps task to specific user story for traceability
 - Each user story should be independently completable and testable
-- Verify tests fail before implementing
+- Confirm each task's declared coverage passes before considering it done — sequencing relative to implementation is not the concern, completeness is
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
-- Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+- Avoid: vague tasks, undeclared or overlapping `Owns` sets between tasks marked `[P]`, cross-story dependencies that break independence, and `Cov:None` used without justification
