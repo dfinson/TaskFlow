@@ -1,6 +1,53 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 3.0.0 → 3.1.0
+Modified sections:
+  - Additional Constraints — review/verification subagents now default to global registration
+    (`~/.claude/agents/*.agent.md`) rather than project-local, so panel seats are reusable
+    across repos instead of redefined per project.
+  - Multi-Agent Review Pipeline & Worktree Policy, Pass 1 — panel seats now explicitly required
+    to match the-nitcracker's rigor: numbered pipeline run in fixed order, verified/falsified/
+    unverifiable claim checking, banned hedging vocabulary, a zero-new-findings red-team pass,
+    an explicit refusal list, a "done" checklist, and a mechanical PASS/BLOCKED gate line.
+    `spec-judge`, `security-reviewer`, and `coverage-reviewer` were rewritten to this standard
+    and moved from this project's `.claude/agents/` to the global `~/.claude/agents/`.
+Added sections: none
+Removed sections: none
+Prior version's Sync Impact Report entries below are preserved for history.
+------
+Version change: 2.1.0 → 3.0.0
+Modified principles:
+  - V. Concurrent Multi-Agent Orchestration — removed the Verity MCP server mandate (a paid,
+    pay-per-call blockchain service requiring a funded crypto wallet and a private key in MCP
+    config — discovered during install spike, rejected as a default). Claim-checking now
+    performed by the `spec-judge` subagent via WebSearch/WebFetch (free, built-in).
+Modified sections (BACKWARD INCOMPATIBLE — replaces prior MUST-level tooling mandates):
+  - Additional Constraints — added a standing policy: review/verification tooling defaults to
+    simple markdown-defined custom subagents requiring no installation and no paid service;
+    adopting anything that requires either is an explicit human-approved exception, never a
+    default.
+  - Multi-Agent Review Pipeline & Worktree Policy, Pass 1 (Panel of judges) — replaced the
+    previously named standing panel (Semgrep MCP, Qodo PR-Agent, ad hoc general-purpose agent)
+    with three new local, zero-install, zero-cost subagents created alongside this amendment:
+    `spec-judge`, `security-reviewer`, `coverage-reviewer` (all in `.claude/agents/`), plus the
+    already-available `PR Walkthrough`. CodeRabbit/Greptile/Aviator Verify and Semgrep/Qodo
+    installs are no longer treated as a near-term capacity gap to close — they're now bucketed
+    under the paid/install exception policy above and require explicit approval to adopt.
+Added sections: none
+Removed sections: none
+Prior version's Sync Impact Report entries below are preserved for history.
+------
+Version change: 2.0.0 → 2.1.0
+Modified sections:
+  - Multi-Agent Review Pipeline & Worktree Policy, Pass 1 (Panel of judges) — named the
+    standing panel composition: PR Walkthrough (built-in), Semgrep MCP/Guardian, Qodo
+    PR-Agent, and an interim general-purpose/Plan-type agent for the spec-compliance seat.
+    CodeRabbit, Greptile, and Aviator Verify explicitly deferred pending GitHub App/API
+    integration work — recorded as a capacity gap, not a rejection.
+Added sections: none
+Removed sections: none
+------
 Version change: 1.2.0 → 2.0.0
 Modified principles:
   - III. Test-First (NON-NEGOTIABLE) → III. Test Coverage as Design (BACKWARD INCOMPATIBLE
@@ -113,10 +160,10 @@ Every unit of work produced in this dependency graph MUST be validated by dedica
 before it is considered done, in addition to the tests required by Principle III, following the
 two-pass gate defined in "Multi-Agent Review Pipeline & Worktree Policy" below:
 - A **panel-of-judges** pass MUST independently confirm the PR matches its originating spec and
-  satisfies all stated acceptance criteria, using the **Verity MCP server** (`verity_verify`,
-  `verity_deep_check`, `verity_batch`, `verity_agent`) to check any verifiable factual or
-  technical claim introduced (e.g., claims about external APIs, libraries, or data) so that
-  agent-authored claims are not taken on faith.
+  satisfies all stated acceptance criteria, including checking any verifiable factual or
+  technical claim introduced (e.g., claims about external APIs, libraries, or data) against live
+  sources so that agent-authored claims are not taken on faith. This is the `spec-judge` panel
+  seat's job (see the Review Pipeline section) — it uses WebSearch/WebFetch, not a paid service.
 - **the-nitcracker** custom agent MUST then attach to the PR as the final, human-in-the-loop
   review layer — anchoring inline findings to specific lines and surfacing design-judgment
   calls separately from mechanical issues. Nitcracker's output is what a human actually reads;
@@ -140,6 +187,17 @@ tokens, or other secret material (e.g. `.env` contents) under any circumstance. 
 would need a secret to complete a task MUST stop and surface this to a human rather than
 embedding it.
 
+Review and verification tooling (panel-of-judges seats, coverage checks, security checks, and
+any future addition to the review pipeline) MUST default to simple, markdown-defined custom
+subagents that require no installation and no paid service — registered globally
+(`~/.claude/agents/*.agent.md`) rather than project-locally, so the same review agents are
+available across every repository instead of being redefined per project. Adopting an external
+tool that requires a local install (a binary, a package manager dependency, a Docker image) or a
+paid/metered service (API billing, pay-per-call, or anything requiring funding an account or
+wallet) is an exception to this default and MUST be explicitly approved by a human before being
+adopted or written into this constitution — it is never a default choice an agent makes on its
+own, regardless of how well the tool fits the role.
+
 ## Development Workflow
 
 Every change proposed via a pull request MUST state which core principles it touches and how it
@@ -154,9 +212,8 @@ Per Principle V, every feature's task breakdown MUST show its dependency graph (
 parallelizable, which are strictly sequential and why) before implementation agents are
 dispatched. Every PR MUST record that CI was green (not merely made to appear green — see
 Principle III on test suppression) before the panel-of-judges pass began, and that both the
-panel-of-judges pass and **the-nitcracker** pass completed (Verity MCP server invoked wherever a
-verifiable claim was introduced). A PR missing any of these records MUST be sent back rather than
-merged on trust.
+panel-of-judges pass and **the-nitcracker** pass completed. A PR missing any of these records
+MUST be sent back rather than merged on trust.
 
 ## Multi-Agent Review Pipeline & Worktree Policy
 
@@ -190,16 +247,39 @@ reconstruction of it.
   passing it. If the panel or the-nitcracker later discovers a run was greened this way, that
   MUST be raised as a blocking finding, not accepted as a passed gate.
 - **Pass 1 — Panel of judges.** The panel consists of every dedicated custom review agent
-  currently registered for this project — panel size is not fixed at a specific number, it
-  tracks whatever review agents exist at review time. Because no purpose-built
-  "spec-compliance judge" agent exists yet in this environment, panelists MUST be composed from
-  general-purpose/Plan-type agents explicitly instructed to verify the PR against its
-  originating spec and acceptance criteria — not merely to review code style — checking
-  verifiable claims via the Verity MCP server. If any panelist dissents from the group's
-  assessment, that dissent MUST NOT be resolved by majority override or silent auto-block: it
-  forces a reconciliation conversation among the panel until the dissent is either withdrawn or
-  the finding it raised is addressed. Pass 1 is not complete while a dissent is unresolved. The
-  panel's combined, reconciled judgment — not raw per-agent output — is what feeds Pass 2.
+  currently registered — panel size is not fixed at a specific number, it tracks whatever
+  review agents exist at review time. Per the Additional Constraints section above, panel seats
+  default to simple, globally-registered markdown-defined subagents (`~/.claude/agents/*.agent.md`)
+  requiring no installation and no paid service — the same mechanism `the-nitcracker` and
+  `PR Walkthrough` already use, invoked by name rather than a project-relative path so they are
+  available in any repository, not just this one. Each panel-seat agent MUST hold itself to the
+  same rigor `the-nitcracker` does: a numbered pipeline run in a fixed order, a severity/
+  verification gate where every claim is checked against actual evidence (not asserted),
+  banned hedging vocabulary, a red-team self-check pass with zero new findings introduced during
+  it, an explicit "what to refuse" list, a "what done looks like" checklist, and a mechanical
+  PASS/BLOCKED gate line that is derived from the findings rather than asserted independently.
+  The standing panel is:
+  - **PR Walkthrough** (built-in, no setup) — architecture/design-fork seat: surfaces implicit
+    bets and design forks for reviewer judgment.
+  - **`spec-judge`** — spec/acceptance-criteria compliance seat: verifies the PR against its
+    originating spec/plan/task line by line, and checks verifiable factual/technical claims via
+    WebSearch/WebFetch.
+  - **`security-reviewer`** — security seat: manual OWASP-style review (injection, secrets,
+    authz, deserialization, SSRF, crypto misuse) using only local read/grep/bash tooling.
+  - **`coverage-reviewer`** — coverage-adequacy seat: confirms the task's declared `[Cov:...]`
+    requirement is met with real (non-mocked-at-the-seam) tests, and that nothing was
+    skipped/xfail'd to fake a green run.
+
+  Paid or install-requiring tools (e.g. hosted review services requiring a GitHub App, or
+  metered/pay-per-call APIs) MAY be added as additional panel seats in the future, but only
+  after explicit human approval per the Additional Constraints policy above — none are adopted
+  by default.
+
+  If any panelist dissents from the group's assessment, that dissent MUST NOT be resolved by
+  majority override or silent auto-block: it forces a reconciliation conversation among the
+  panel until the dissent is either withdrawn or the finding it raised is addressed. Pass 1 is
+  not complete while a dissent is unresolved. The panel's combined, reconciled judgment — not
+  raw per-agent output — is what feeds Pass 2.
 - **Pass 2 — the-nitcracker, human-in-the-loop attachment.** the-nitcracker runs last and
   attaches directly to the PR as the artifact a human reviewer reads: inline comments anchored
   to lines, a separate channel for design-judgment calls, and the narrative writeup — informed
@@ -233,4 +313,4 @@ PR or plan description; unjustified deviation is grounds for rejection. Amendmen
 immediately upon merge and MUST update the version and `Last Amended` date below in the same
 change.
 
-**Version**: 2.0.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 3.1.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
