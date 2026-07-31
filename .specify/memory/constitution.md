@@ -1,6 +1,23 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 3.1.0 → 3.2.0
+Modified sections:
+  - Additional Constraints — review/verification subagents (`spec-judge`, `security-reviewer`,
+    `coverage-reviewer`, `PR Walkthrough`, `the-nitcracker`) now MAY also be registered as
+    self-contained project-local copies in this repo's `.claude/agents/` in addition to their
+    existing global registration (`~/.claude/agents/*.agent.md`) — the global copies were not
+    deleted or replaced. Local copies exist so this repo is self-contained and portable
+    (cloneable/usable without a machine-level `~/.claude/agents/` setup); the global copies
+    remain the reusable default other repos should register against per v3.1.0's rationale. This
+    revises v3.1.0's stance that panel seats live *only* globally — both may now exist side by
+    side, and the local copy is authoritative for divergence within this repo.
+  - Multi-Agent Review Pipeline & Worktree Policy, Pass 1 — updated the panel-seat registration
+    description to reflect the same global-and-local coexistence instead of global-only.
+Added sections: none
+Removed sections: none
+Prior version's Sync Impact Report entries below are preserved for history.
+------
 Version change: 3.0.0 → 3.1.0
 Modified sections:
   - Additional Constraints — review/verification subagents now default to global registration
@@ -189,14 +206,19 @@ embedding it.
 
 Review and verification tooling (panel-of-judges seats, coverage checks, security checks, and
 any future addition to the review pipeline) MUST default to simple, markdown-defined custom
-subagents that require no installation and no paid service — registered globally
-(`~/.claude/agents/*.agent.md`) rather than project-locally, so the same review agents are
-available across every repository instead of being redefined per project. Adopting an external
-tool that requires a local install (a binary, a package manager dependency, a Docker image) or a
-paid/metered service (API billing, pay-per-call, or anything requiring funding an account or
-wallet) is an exception to this default and MUST be explicitly approved by a human before being
-adopted or written into this constitution — it is never a default choice an agent makes on its
-own, regardless of how well the tool fits the role.
+subagents that require no installation and no paid service. The reusable default registration is
+global (`~/.claude/agents/*.agent.md`), so the same review agents are available across every
+repository instead of being redefined per project. A repository MAY additionally keep a
+self-contained, project-local copy of any or all of these agents (this repo's `.claude/agents/`)
+so the repo remains fully usable on its own — e.g. cloned onto a machine without the global
+agents installed — without deleting or replacing the global copies. When both a global and a
+local copy of the same agent exist, the local copy is authoritative for work done in this repo;
+divergence between the two MUST be reconciled deliberately (update one from the other), not left
+silently inconsistent. Adopting an external tool that requires a local install (a binary, a
+package manager dependency, a Docker image) or a paid/metered service (API billing, pay-per-call,
+or anything requiring funding an account or wallet) is an exception to this default and MUST be
+explicitly approved by a human before being adopted or written into this constitution — it is
+never a default choice an agent makes on its own, regardless of how well the tool fits the role.
 
 ## Development Workflow
 
@@ -249,12 +271,14 @@ reconstruction of it.
 - **Pass 1 — Panel of judges.** The panel consists of every dedicated custom review agent
   currently registered — panel size is not fixed at a specific number, it tracks whatever
   review agents exist at review time. Per the Additional Constraints section above, panel seats
-  default to simple, globally-registered markdown-defined subagents (`~/.claude/agents/*.agent.md`)
-  requiring no installation and no paid service — the same mechanism `the-nitcracker` and
-  `PR Walkthrough` already use, invoked by name rather than a project-relative path so they are
-  available in any repository, not just this one. Each panel-seat agent MUST hold itself to the
-  same rigor `the-nitcracker` does: a numbered pipeline run in a fixed order, a severity/
-  verification gate where every claim is checked against actual evidence (not asserted),
+  default to simple, markdown-defined subagents requiring no installation and no paid service,
+  registered globally (`~/.claude/agents/*.agent.md`) so they are available in any repository, and
+  additionally kept as self-contained project-local copies in this repo's `.claude/agents/` for
+  portability — the same dual-registration mechanism `the-nitcracker` and `PR Walkthrough` already
+  use. Invoke panel seats by name; which copy resolves is up to the invoking environment, and the
+  local copy is authoritative for this repo if the two ever diverge. Each panel-seat agent MUST
+  hold itself to the same rigor `the-nitcracker` does: a numbered pipeline run in a fixed order, a
+  severity/verification gate where every claim is checked against actual evidence (not asserted),
   banned hedging vocabulary, a red-team self-check pass with zero new findings introduced during
   it, an explicit "what to refuse" list, a "what done looks like" checklist, and a mechanical
   PASS/BLOCKED gate line that is derived from the findings rather than asserted independently.
@@ -313,4 +337,4 @@ PR or plan description; unjustified deviation is grounds for rejection. Amendmen
 immediately upon merge and MUST update the version and `Last Amended` date below in the same
 change.
 
-**Version**: 3.1.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 3.2.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
