@@ -1,0 +1,2 @@
+# Git worktrees live inside the repo; never track them as embedded repos/gitlinks
+.claude/worktrees/
