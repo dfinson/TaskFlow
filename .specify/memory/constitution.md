@@ -1,6 +1,29 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 3.2.0 → 3.3.0
+Modified principles:
+  - I. Library-First — added an explicit, MUST-level requirement that README(s) and other
+    project documentation be updated in the same change that introduces the behavior they
+    describe, whenever a feature adds, changes, or removes user-facing or developer-facing
+    behavior. This extends the principle's prior "documented well enough" language — which read
+    as covering a library's initial creation — to explicitly cover every subsequent behavior
+    change as well, so documentation is part of a task node's design/"done" state rather than
+    optional follow-up cleanup.
+Modified sections:
+  - Development Workflow — a PR's principle-compliance statement MUST now also confirm README/doc
+    updates were made for any user-facing or developer-facing behavior the PR adds, changes, or
+    removes, or state explicitly that no such behavior changed. A PR that changes behavior
+    without a corresponding documentation update MUST be sent back for rework, not merged with
+    the documentation deferred to "a follow-up."
+  - Multi-Agent Review Pipeline & Worktree Policy, Pass 1 — the `spec-judge` panel-seat
+    description now explicitly includes verifying that README/documentation updates required
+    under Principle I are present and accurate, flagging a missing or stale doc update as a
+    blocking finding rather than a follow-up item.
+Added sections: none
+Removed sections: none
+Prior version's Sync Impact Report entries below are preserved for history.
+------
 Version change: 3.1.0 → 3.2.0
 Modified sections:
   - Additional Constraints — review/verification subagents (`spec-judge`, `security-reviewer`,
@@ -112,9 +135,21 @@ documented well enough that a new contributor can use them without reading the r
 codebase. Libraries MUST have a clear, singular purpose — organizational-only libraries (empty
 wrappers created purely to satisfy this rule) are not permitted.
 
+Documentation MUST be treated as an integral part of a feature's design and implementation, not a
+deferred or optional cleanup step. Whenever a task adds, changes, or removes user-facing or
+developer-facing behavior, the relevant README(s) and other project documentation MUST be updated
+in the same change that introduces the behavior — as necessary to keep them accurate, not as a
+blanket requirement to touch docs for every change. A task node under Principle V's dependency
+graph is not considered done until its documentation reflects the behavior it ships, on the same
+footing as the coverage required by Principle III.
+
 **Rationale**: Isolating functionality into libraries keeps TaskFlow's features composable and
 prevents logic from becoming entangled with any single interface (CLI, API, UI), which makes the
-system easier to test, reuse, and reason about as it grows.
+system easier to test, reuse, and reason about as it grows. Documentation that lags behind the
+behavior it describes is worse than no documentation at all — it actively misleads the next
+contributor — so keeping doc updates in the same change as the behavior they describe is what
+makes a library usable "without reading the rest of the codebase" a durable property rather than
+a one-time snapshot at creation.
 
 ### II. CLI Interface
 Every library MUST expose its functionality through a CLI in addition to any other interface.
@@ -230,6 +265,13 @@ verify that required coverage is present and passing, and that any added complex
 per Principle IV (Observability & Simplicity). A PR that cannot show this MUST be sent back for
 rework rather than merged with the justification deferred to "a follow-up."
 
+Every pull request MUST also state, per Principle I (Library-First), whether it adds, changes, or
+removes any user-facing or developer-facing behavior and, if so, confirm that the relevant
+README(s) and other project documentation were updated in the same change — or explicitly state
+that no such behavior changed. Reviewers MUST verify this confirmation is accurate, not merely
+present. A PR that changes behavior without a corresponding documentation update MUST be sent
+back for rework rather than merged with the documentation deferred to "a follow-up."
+
 Per Principle V, every feature's task breakdown MUST show its dependency graph (which tasks are
 parallelizable, which are strictly sequential and why) before implementation agents are
 dispatched. Every PR MUST record that CI was green (not merely made to appear green — see
@@ -286,8 +328,11 @@ reconstruction of it.
   - **PR Walkthrough** (built-in, no setup) — architecture/design-fork seat: surfaces implicit
     bets and design forks for reviewer judgment.
   - **`spec-judge`** — spec/acceptance-criteria compliance seat: verifies the PR against its
-    originating spec/plan/task line by line, and checks verifiable factual/technical claims via
-    WebSearch/WebFetch.
+    originating spec/plan/task line by line, checks verifiable factual/technical claims via
+    WebSearch/WebFetch, and confirms that README/documentation updates required under Principle I
+    (Library-First) are present and accurate for any user-facing or developer-facing behavior the
+    PR adds, changes, or removes — a missing or stale doc update MUST be raised as a blocking
+    finding, not deferred as a follow-up.
   - **`security-reviewer`** — security seat: manual OWASP-style review (injection, secrets,
     authz, deserialization, SSRF, crypto misuse) using only local read/grep/bash tooling.
   - **`coverage-reviewer`** — coverage-adequacy seat: confirms the task's declared `[Cov:...]`
@@ -337,4 +382,4 @@ PR or plan description; unjustified deviation is grounds for rejection. Amendmen
 immediately upon merge and MUST update the version and `Last Amended` date below in the same
 change.
 
-**Version**: 3.2.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 3.3.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
