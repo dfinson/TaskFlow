@@ -1,0 +1,32 @@
+# Spec-kit extension hooks for this repository.
+#
+# Hooks are dispatched by the sibling speckit-* skills at defined lifecycle points. Each skill
+# reads this file, filters out entries where `enabled: false`, skips entries with a non-empty
+# `condition` (condition evaluation is left to the HookExecutor, not the skill), and for a
+# mandatory hook (`optional: false`) emits an `EXECUTE_COMMAND:` block and MUST actually invoke
+# the command and wait for it before reporting done. Command ids map `.` -> `-` when invoked
+# (e.g. `speckit.review` -> `/speckit-review`).
+
+hooks:
+  # --- Worktree guard (companion fix for the "Producer: Partial" gap) -----------------------
+  # Mechanically refuses to let speckit-implement write code on `main` or outside a dedicated
+  # worktree, turning the constitution's worktree/branch mandate (constitution.md:290-303) from
+  # prose policy into an enforced precondition. Clearly separated from the review-mediator work
+  # so it can be reviewed/reverted independently.
+  before_implement:
+    - extension: speckit.guard-worktree
+      command: speckit.guard-worktree
+      optional: false
+      description: "Refuse to implement on `main` or outside a dedicated worktree (constitution worktree/branch mandate)."
+
+  # --- Review mediator (the main feature) ---------------------------------------------------
+  # After implementation, run the constitution's two-pass PR review gate for this producer
+  # branch: fan out the panel-of-judges critics independently, aggregate their mechanical GATE
+  # verdicts by unanimity, loop findings back to the producer up to MAX=3, then run Pass 2 and
+  # escalate to a human for merge. This is the mechanical enforcement that implementation is not
+  # "done" until review reaches PASS-or-escalation.
+  after_implement:
+    - extension: speckit.review
+      command: speckit.review
+      optional: false
+      description: "Run the two-pass panel review + mediator loop for this producer branch (MAX=3 iterations, then human merge gate)."
